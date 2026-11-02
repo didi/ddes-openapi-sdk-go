@@ -2,6 +2,16 @@
 
 本文记录当前分支相对 `master` 的变更。
 
+## [未发布]
+
+### 新增
+
+- `/open-apis/v1/approval/detail`（查询申请单详情）：响应新增 `budget_control_group`（预算管控集合，新增 `BudgetControlGroup`/`OutTripTravelBudget` 模型），含三个互相独立的槽位：
+  - `travel_budget`（申请单维度，budget_type=1，复用 `TravelBudget`）；
+  - `group_travel_budget`（分组维度列表，元素复用 `TravelBudget`）;
+  - `out_trip_travel_budget`（跨申请单维度，budget_type=2，仅 `budget_amount`/`budget_type`）。
+  未配置的槽位服务端省略不返回；纯响应增量，存量调用方无需改造。
+
 ## [1.3.0] - 2026-09-09
 
 ### 破坏性变更

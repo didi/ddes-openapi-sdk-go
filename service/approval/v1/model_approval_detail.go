@@ -15,6 +15,7 @@ type ApprovalDetail struct {
 	SceneId            *int32                 `json:"scene_id,omitempty"`
 	CityType           *int32                 `json:"city_type,omitempty"`
 	TravelBudget       *TravelBudget          `json:"travel_budget,omitempty"`
+	BudgetControlGroup *BudgetControlGroup    `json:"budget_control_group,omitempty"` // 预算管控集合，未配置时服务端省略不返回
 	PassengerList      []PassengerInfo        `json:"passenger_list,omitempty"`
 	TravelerList       []Traveler             `json:"traveler_list,omitempty"`
 	Applicant          *PassengerInfo         `json:"applicant,omitempty"`
@@ -54,6 +55,8 @@ type ApprovalDetailBuilder struct {
 	cityTypeSet           bool
 	travelBudget          TravelBudget
 	travelBudgetSet       bool
+	budgetControlGroup    BudgetControlGroup
+	budgetControlGroupSet bool
 	passengerList         []PassengerInfo
 	passengerListSet      bool
 	travelerList          []Traveler
@@ -142,6 +145,11 @@ func (builder *ApprovalDetailBuilder) CityType(cityType int32) *ApprovalDetailBu
 func (builder *ApprovalDetailBuilder) TravelBudget(travelBudget TravelBudget) *ApprovalDetailBuilder {
 	builder.travelBudget = travelBudget
 	builder.travelBudgetSet = true
+	return builder
+}
+func (builder *ApprovalDetailBuilder) BudgetControlGroup(budgetControlGroup BudgetControlGroup) *ApprovalDetailBuilder {
+	builder.budgetControlGroup = budgetControlGroup
+	builder.budgetControlGroupSet = true
 	return builder
 }
 func (builder *ApprovalDetailBuilder) PassengerList(passengerList []PassengerInfo) *ApprovalDetailBuilder {
@@ -235,6 +243,9 @@ func (builder *ApprovalDetailBuilder) Build() *ApprovalDetail {
 	}
 	if builder.travelBudgetSet {
 		data.TravelBudget = &builder.travelBudget
+	}
+	if builder.budgetControlGroupSet {
+		data.BudgetControlGroup = &builder.budgetControlGroup
 	}
 	if builder.passengerListSet {
 		data.PassengerList = builder.passengerList
