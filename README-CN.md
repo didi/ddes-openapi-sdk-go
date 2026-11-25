@@ -238,6 +238,7 @@ func main() {
 |              |                                | 取消申请单                        | /river/Approval/cancel                        |
 |              |                                | 查询审批单列表                    | /river/Approval/getOrder                      |
 |              |                                | 查询申请单详情                    | /open-apis/v1/approval/detail                 |
+|              |                                | 申请单号批量查询                  | /open-apis/v2/approval/list                   |
 |              |                                | 外部审批处理                      | /river/Approval/pass                          |
 | 外部审批处理 | sample/outapproval_sample.go   | 外部通知审批单状态变更            | /river/OutApproval/Status                     |
 | 财税信息     | sample/bill_sample.go          | 账单列表                          | /river/Bill/get                               |

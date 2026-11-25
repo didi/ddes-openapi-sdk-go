@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -1613,4 +1614,255 @@ func TestUpdateBusinessByDateApproval_AllScenarios(t *testing.T) {
 		successBody: updateApprovalBody,
 		emptyBody:   updateApprovalBody,
 	})
+}
+
+// =====================================================================
+// ApprovalList 申请单号批量查询（POST /open-apis/v2/approval/list）
+// =====================================================================
+
+const approvalListSuccessBody = `{"errno":0,"errmsg":"success","request_id":"req_ok","data":{"approval_list":[{"approval_id":"AP202611250001"}],"total":1,"next_token":""}}`
+
+const approvalListEmptyBody = `{"errno":0,"errmsg":"success","request_id":"req_empty","data":{"approval_list":[],"total":0,"next_token":""}}`
+
+func TestApprovalListItemBuilder(t *testing.T) {
+	item := NewApprovalListItemBuilder().ApprovalId("AP202611250001").Build()
+	if item.ApprovalId == nil || *item.ApprovalId != "AP202611250001" {
+		t.Errorf("ApprovalId = %v, want AP202611250001", item.ApprovalId)
+	}
+}
+
+func TestApprovalListRequestBuilder(t *testing.T) {
+	t.Run("AllParams", func(t *testing.T) {
+		req := NewApprovalListRequestBuilder().
+			ClientId("test_client").AccessToken("test_token").
+			Timestamp(1795591223).CompanyId("test_company").Sign("test_sign").
+			SearchTime(`{"type":"create_time","start_time":"2026-11-01 00:00:00","end_time":"2026-11-25 23:59:59"}`).
+			Applicant(`{"type":"employee_number","value":"10086"}`).
+			PageSize(50).NextToken("").PageNum(1).QuerySubCompany(0).
+			TaxpayerNo("91110000MA01P47X9B").BelongEnterpriseName("示例企业").Build()
+		if req.ClientId == nil || *req.ClientId != "test_client" {
+			t.Errorf("ClientId mismatch")
+		}
+		if req.AccessToken == nil || *req.AccessToken != "test_token" {
+			t.Errorf("AccessToken mismatch")
+		}
+		if req.Timestamp == nil || *req.Timestamp != 1795591223 {
+			t.Errorf("Timestamp = %v, want 1795591223", req.Timestamp)
+		}
+		if req.CompanyId == nil || *req.CompanyId != "test_company" {
+			t.Errorf("CompanyId mismatch")
+		}
+		if req.Sign == nil || *req.Sign != "test_sign" {
+			t.Errorf("Sign mismatch")
+		}
+		if req.SearchTime == nil || *req.SearchTime != `{"type":"create_time","start_time":"2026-11-01 00:00:00","end_time":"2026-11-25 23:59:59"}` {
+			t.Errorf("SearchTime mismatch")
+		}
+		if req.Applicant == nil || *req.Applicant != `{"type":"employee_number","value":"10086"}` {
+			t.Errorf("Applicant mismatch")
+		}
+		if req.PageSize == nil || *req.PageSize != 50 {
+			t.Errorf("PageSize = %v, want 50", req.PageSize)
+		}
+		if req.NextToken == nil || *req.NextToken != "" {
+			t.Errorf("NextToken = %v, want empty string", req.NextToken)
+		}
+		if req.PageNum == nil || *req.PageNum != 1 {
+			t.Errorf("PageNum = %v, want 1", req.PageNum)
+		}
+		if req.QuerySubCompany == nil || *req.QuerySubCompany != 0 {
+			t.Errorf("QuerySubCompany = %v, want 0", req.QuerySubCompany)
+		}
+		if req.TaxpayerNo == nil || *req.TaxpayerNo != "91110000MA01P47X9B" {
+			t.Errorf("TaxpayerNo mismatch")
+		}
+		if req.BelongEnterpriseName == nil || *req.BelongEnterpriseName != "示例企业" {
+			t.Errorf("BelongEnterpriseName mismatch")
+		}
+	})
+	t.Run("PartialParams", func(t *testing.T) {
+		req := NewApprovalListRequestBuilder().
+			ClientId("test_client").CompanyId("test_company").PageSize(10).Build()
+		if req.PageSize == nil || *req.PageSize != 10 {
+			t.Errorf("PageSize = %v, want 10", req.PageSize)
+		}
+		if req.SearchTime != nil {
+			t.Errorf("SearchTime = %v, want nil", req.SearchTime)
+		}
+		if req.Applicant != nil {
+			t.Errorf("Applicant = %v, want nil", req.Applicant)
+		}
+		if req.NextToken != nil {
+			t.Errorf("NextToken = %v, want nil", req.NextToken)
+		}
+		if req.PageNum != nil {
+			t.Errorf("PageNum = %v, want nil", req.PageNum)
+		}
+		if req.QuerySubCompany != nil {
+			t.Errorf("QuerySubCompany = %v, want nil", req.QuerySubCompany)
+		}
+		if req.TaxpayerNo != nil {
+			t.Errorf("TaxpayerNo = %v, want nil", req.TaxpayerNo)
+		}
+		if req.BelongEnterpriseName != nil {
+			t.Errorf("BelongEnterpriseName = %v, want nil", req.BelongEnterpriseName)
+		}
+	})
+	t.Run("OnlyCommonParams", func(t *testing.T) {
+		req := NewApprovalListRequestBuilder().
+			ClientId("test_client").AccessToken("test_token").
+			Timestamp(1795591223).CompanyId("test_company").Sign("test_sign").Build()
+		if req.PageSize != nil {
+			t.Errorf("PageSize = %v, want nil", req.PageSize)
+		}
+	})
+}
+
+func TestApprovalListApiReply_Deserialization(t *testing.T) {
+	t.Run("Success", func(t *testing.T) {
+		jsonData := approvalListSuccessBody
+		var reply ApprovalListApiReply
+		if err := json.Unmarshal([]byte(jsonData), &reply); err != nil {
+			t.Fatalf("Unmarshal failed: %v", err)
+		}
+		if reply.Errno != 0 {
+			t.Errorf("Errno = %d, want 0", reply.Errno)
+		}
+		if reply.RequestId != "req_ok" {
+			t.Errorf("RequestId = %s, want req_ok", reply.RequestId)
+		}
+		if len(reply.Data.ApprovalList) != 1 {
+			t.Fatalf("ApprovalList len = %d, want 1", len(reply.Data.ApprovalList))
+		}
+		item := reply.Data.ApprovalList[0]
+		if item.ApprovalId == nil || *item.ApprovalId != "AP202611250001" {
+			t.Errorf("ApprovalId = %v, want AP202611250001", item.ApprovalId)
+		}
+		if reply.Data.Total == nil || *reply.Data.Total != 1 {
+			t.Errorf("Total = %v, want 1", reply.Data.Total)
+		}
+		if reply.Data.NextToken == nil || *reply.Data.NextToken != "" {
+			t.Errorf("NextToken = %v, want empty string", reply.Data.NextToken)
+		}
+	})
+	t.Run("EmptyData", func(t *testing.T) {
+		jsonData := approvalListEmptyBody
+		var reply ApprovalListApiReply
+		if err := json.Unmarshal([]byte(jsonData), &reply); err != nil {
+			t.Fatalf("Unmarshal failed: %v", err)
+		}
+		if len(reply.Data.ApprovalList) != 0 {
+			t.Errorf("ApprovalList len = %d, want 0", len(reply.Data.ApprovalList))
+		}
+		if reply.Data.Total == nil || *reply.Data.Total != 0 {
+			t.Errorf("Total = %v, want 0", reply.Data.Total)
+		}
+	})
+	t.Run("ApiError", func(t *testing.T) {
+		jsonData := `{"errno":221025,"errmsg":"提单人不存在","request_id":"req_err"}`
+		var reply ApprovalListApiReply
+		if err := json.Unmarshal([]byte(jsonData), &reply); err != nil {
+			t.Fatalf("Unmarshal failed: %v", err)
+		}
+		if reply.Errno != 221025 {
+			t.Errorf("Errno = %d, want 221025", reply.Errno)
+		}
+		if reply.Errmsg != "提单人不存在" {
+			t.Errorf("Errmsg = %s, want 提单人不存在", reply.Errmsg)
+		}
+	})
+}
+
+func TestApprovalList_AllScenarios(t *testing.T) {
+	runApprovalScenarios(t, approvalMethod{
+		httpMethod: http.MethodPost,
+		path:       "/open-apis/v2/approval/list",
+		buildReq: func() interface{} {
+			return NewApprovalListApiReqBuilder().
+				ApprovalListRequest(NewApprovalListRequestBuilder().
+					ClientId("test_client").AccessToken("test_token").
+					Timestamp(1795591223).CompanyId("test_company").Sign("test_sign").
+					SearchTime(`{"type":"create_time","start_time":"2026-11-01 00:00:00","end_time":"2026-11-25 23:59:59"}`).
+					PageSize(50).Build()).
+				Build()
+		},
+		invoke: func(a *approval, ctx context.Context, req interface{}, opt *core.ReqOption) (interface{}, error) {
+			return a.ApprovalList(ctx, req.(*ApprovalListApiReq), opt)
+		},
+		hasReply:    func(resp interface{}) bool { return resp.(*ApprovalListApiResp).ApprovalListApiReply != nil },
+		successBody: approvalListSuccessBody,
+		emptyBody:   approvalListEmptyBody,
+		verifySuccess: func(t *testing.T, resp interface{}) {
+			r := resp.(*ApprovalListApiResp).ApprovalListApiReply
+			if r.Errno != 0 {
+				t.Errorf("Errno = %d, want 0", r.Errno)
+			}
+			if len(r.Data.ApprovalList) != 1 {
+				t.Fatalf("ApprovalList len = %d, want 1", len(r.Data.ApprovalList))
+			}
+			if r.Data.ApprovalList[0].ApprovalId == nil || *r.Data.ApprovalList[0].ApprovalId != "AP202611250001" {
+				t.Errorf("ApprovalId mismatch")
+			}
+			if r.Data.Total == nil || *r.Data.Total != 1 {
+				t.Errorf("Total = %v, want 1", r.Data.Total)
+			}
+		},
+	})
+}
+
+func TestApprovalListApiReq_BodySerialization(t *testing.T) {
+	var gotBody map[string]interface{}
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			t.Errorf("expected POST, got %s", r.Method)
+		}
+		if r.URL.Path != "/open-apis/v2/approval/list" {
+			t.Errorf("expected path /open-apis/v2/approval/list, got %s", r.URL.Path)
+		}
+		body, _ := io.ReadAll(r.Body)
+		if err := json.Unmarshal(body, &gotBody); err != nil {
+			t.Errorf("request body is not valid json: %v", err)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+		w.Write([]byte(approvalListSuccessBody))
+	}))
+	defer ts.Close()
+	a := &approval{option: newApprovalTestOption(ts.URL)}
+	req := NewApprovalListApiReqBuilder().
+		ApprovalListRequest(NewApprovalListRequestBuilder().
+			ClientId("test_client").CompanyId("test_company").
+			PageSize(50).QuerySubCompany(1).Build()).
+		Build()
+	resp, err := a.ApprovalList(context.Background(), req, nil)
+	if err != nil {
+		t.Fatalf("error = %v", err)
+	}
+	if resp.ApprovalListApiReply == nil {
+		t.Fatal("reply is nil")
+	}
+	if gotBody["client_id"] != "test_client" {
+		t.Errorf("body client_id = %v, want test_client", gotBody["client_id"])
+	}
+	if gotBody["company_id"] != "test_company" {
+		t.Errorf("body company_id = %v, want test_company", gotBody["company_id"])
+	}
+	if gotBody["page_size"] != float64(50) {
+		t.Errorf("body page_size = %v, want 50", gotBody["page_size"])
+	}
+	if gotBody["query_sub_company"] != float64(1) {
+		t.Errorf("body query_sub_company = %v, want 1", gotBody["query_sub_company"])
+	}
+	if _, ok := gotBody["search_time"]; ok {
+		t.Errorf("body search_time should be omitted when unset")
+	}
+	if _, ok := gotBody["applicant"]; ok {
+		t.Errorf("body applicant should be omitted when unset")
+	}
+	if _, ok := gotBody["next_token"]; ok {
+		t.Errorf("body next_token should be omitted when unset")
+	}
+	if _, ok := gotBody["page_num"]; ok {
+		t.Errorf("body page_num should be omitted when unset")
+	}
 }

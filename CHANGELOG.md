@@ -6,6 +6,7 @@
 
 ### 新增
 
+- `/open-apis/v2/approval/list`（申请单号批量查询）：新增 `ApprovalList` 方法与 `ApprovalListRequest`/`ApprovalListApiReply`/`ApprovalListReply`/`ApprovalListItem` 模型。时间窗（search_time，JSON 字符串，跨度 ≤30 天）+ 可选提单人（applicant，JSON 字符串）批量查询申请单号，游标（next_token）与页码（page_num）双分页模式，支持集团下级公司展开（query_sub_company）与集团账户定位（taxpayer_no/belong_enterprise_name）；纯新增接口，存量调用方无感知。
 - `/open-apis/v1/approval/detail`（查询申请单详情）：响应新增 `budget_control_group`（预算管控集合，新增 `BudgetControlGroup`/`OutTripTravelBudget` 模型），含三个互相独立的槽位：
   - `travel_budget`（申请单维度，budget_type=1，复用 `TravelBudget`）；
   - `group_travel_budget`（分组维度列表，元素复用 `TravelBudget`）;

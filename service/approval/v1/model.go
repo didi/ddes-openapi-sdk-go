@@ -392,3 +392,45 @@ func (builder *UpdateBusinessByDateApprovalApiReqBuilder) Build() *UpdateBusines
 	req.apiReq.Body = builder.updateApprovalBusinessByDateRequest
 	return req
 }
+
+// ApprovalListApiReq 申请单号批量查询请求
+type ApprovalListApiReq struct {
+	apiReq              *core.ApiReq
+	approvalListRequest *ApprovalListRequest
+}
+
+// ApprovalListApiResp 申请单号批量查询响应
+type ApprovalListApiResp struct {
+	*core.ApiResp        `json:"-"`
+	ApprovalListApiReply *ApprovalListApiReply `json:"approvalListApiReply"`
+}
+
+// ApprovalListApiReqBuilder 结构体
+type ApprovalListApiReqBuilder struct {
+	apiReq              *core.ApiReq
+	approvalListRequest *ApprovalListRequest
+}
+
+// NewApprovalListApiReqBuilder 构造器
+func NewApprovalListApiReqBuilder() *ApprovalListApiReqBuilder {
+	builder := &ApprovalListApiReqBuilder{}
+	builder.apiReq = &core.ApiReq{
+		PathParams:  make(map[string]string),
+		QueryParams: url.Values{},
+	}
+	return builder
+}
+
+// ApprovalListRequest 设置申请单号批量查询请求体
+func (builder *ApprovalListApiReqBuilder) ApprovalListRequest(approvalListRequest *ApprovalListRequest) *ApprovalListApiReqBuilder {
+	builder.approvalListRequest = approvalListRequest
+	return builder
+}
+
+// Build 构造
+func (builder *ApprovalListApiReqBuilder) Build() *ApprovalListApiReq {
+	req := &ApprovalListApiReq{}
+	req.apiReq = builder.apiReq
+	req.apiReq.Body = builder.approvalListRequest
+	return req
+}

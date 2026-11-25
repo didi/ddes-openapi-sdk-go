@@ -28,6 +28,7 @@ func main() {
 	//ListApprovalOrder() // 查询审批单
 	//GetApprovalDetail() // 查询审批单详情
 	//ApprovalPass()      // 外部审批处理
+	//ApprovalList()      // 申请单号批量查询
 }
 
 // ApprovalPass 外部审批处理
@@ -475,6 +476,48 @@ func GetApprovalDetail() {
 	}
 	if nil != apiResp.GetApprovalDetailApiReply {
 		bytes, err := json.Marshal(apiResp.GetApprovalDetailApiReply)
+		if err != nil {
+			return
+		}
+		log.Println(string(bytes))
+	}
+}
+
+// ApprovalList 申请单号批量查询
+func ApprovalList() {
+	clientId, clientSecret, signKey, companyId := os.Getenv("CLIENT_ID"), os.Getenv("CLIENT_SECRET"), os.Getenv("SIGN_KEY"), os.Getenv("COMPANY_ID")
+	client, err := didi.NewClientWithOption(clientId, clientSecret, signKey, &core.Option{
+		EnableTokenCache: true, // 启用TOKEN缓存
+		LogLevel:         core.LogLevelDebug,
+	})
+	if err != nil {
+		log.Fatal(err)
+		return
+	}
+
+	apiReq := v1.NewApprovalListApiReqBuilder().
+		ApprovalListRequest(v1.NewApprovalListRequestBuilder().
+			CompanyId(companyId).
+			SearchTime(`{"type":"create_time","start_time":"2026-11-01 00:00:00","end_time":"2026-11-25 23:59:59"}`).
+			Applicant(`{"type":"employee_number","value":"10086"}`).
+			PageSize(50).
+			// NextToken(""): 翻页游标，首页不传；空串表示无下一页
+			// PageNum(1): 页码模式，与next_token/query_sub_company=1互斥
+			// QuerySubCompany(0): 是否查询下级公司，1=是 0=否，默认0
+			// TaxpayerNo(""): 税号，集团账户定位归属企业用
+			// BelongEnterpriseName(""): 归属企业名称，集团账户定位归属企业用
+			Build()).Build()
+	apiResp, err := client.ApprovalService.V1.Approval.ApprovalList(context.Background(), apiReq, nil)
+	if err != nil {
+		log.Fatal(err)
+		return
+	}
+	if http.StatusOK != apiResp.StatusCode {
+		log.Printf("HTTP Status Code: %d", apiResp.StatusCode)
+		return
+	}
+	if nil != apiResp.ApprovalListApiReply {
+		bytes, err := json.Marshal(apiResp.ApprovalListApiReply)
 		if err != nil {
 			return
 		}

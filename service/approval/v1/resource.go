@@ -693,3 +693,70 @@ func (approval *approval) UpdateBusinessByDateApproval(ctx context.Context, req 
 	}
 	return &updateBusinessByDateApprovalApiResp, nil
 }
+
+// ApprovalList 申请单号批量查询
+func (approval *approval) ApprovalList(ctx context.Context, req *ApprovalListApiReq, reqOption *core.ReqOption) (*ApprovalListApiResp, error) {
+	apiReq := req.apiReq
+	apiReq.HttpMethod = http.MethodPost
+	apiReq.ApiPath = "/open-apis/v2/approval/list"
+
+	apiResp, err := core.Request(ctx, apiReq, approval.option, reqOption)
+	if err != nil {
+		return nil, err
+	}
+	approvalListApiResp := ApprovalListApiResp{
+		ApiResp: apiResp,
+	}
+	approvalListApiReply := ApprovalListApiReply{}
+	if http.StatusOK == apiResp.StatusCode && nil != apiResp.Body {
+		serializer := approval.option.Serializer
+		if nil != reqOption && nil != reqOption.Serializer {
+			serializer = reqOption.Serializer
+		}
+		if approval.option.EnableEncryption && nil != approval.option.EncryptionOption {
+			var respBodyMap map[string]interface{}
+			if err := json.Unmarshal(apiResp.Body, &respBodyMap); err != nil {
+				return nil, err
+			}
+			if value, ok := respBodyMap["encrypt_data"]; ok {
+				if encryptData, ok := value.(string); ok {
+					var decodedCiphertext []byte
+					switch approval.option.EncryptionOption.Ent {
+					case 1:
+						decodedCiphertext128, err := base64.StdEncoding.DecodeString(encryptData)
+						if err != nil {
+							return nil, err
+						}
+						decodedCiphertext = decodedCiphertext128
+					case 2:
+						decodedCiphertext128, err := base64.URLEncoding.DecodeString(encryptData)
+						if err != nil {
+							return nil, err
+						}
+						decodedCiphertext = decodedCiphertext128
+					default:
+						return nil, fmt.Errorf("未支持的Ent：%d", approval.option.EncryptionOption.Ent)
+					}
+					decryptECB, err := core.AESDecryptECB(decodedCiphertext, []byte(approval.option.EncryptionOption.Key))
+					if err != nil {
+						return nil, err
+					}
+					approval.option.Logger.Debug(ctx, "decrypt data：", string(decryptECB))
+					if err := serializer.Deserialize(decryptECB, &approvalListApiReply); err != nil {
+						return nil, err
+					}
+				}
+			} else {
+				if err := serializer.Deserialize(apiResp.Body, &approvalListApiReply); err != nil {
+					return nil, err
+				}
+			}
+		} else {
+			if err := serializer.Deserialize(apiResp.Body, &approvalListApiReply); err != nil {
+				return nil, err
+			}
+		}
+		approvalListApiResp.ApprovalListApiReply = &approvalListApiReply
+	}
+	return &approvalListApiResp, nil
+}
